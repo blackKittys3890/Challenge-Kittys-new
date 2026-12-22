@@ -1,19 +1,28 @@
-// Version 1.0
+// Version 1.1
 package io.github.black_Kittys22.challengekittys
 
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.player.PlayerDropItemEvent
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.event.player.PlayerItemHeldEvent
+import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 
 /**
  * "Level = Inventarslot": Das Spieler-Level bestimmt, wie viele Inventarslots nutzbar sind.
  * Level 1 = nur Slot 0, Level 5 = Slots 0 bis 4, ab Level 36 ist das ganze Hauptinventar frei.
+ * Gesperrte Slots zeigen einen grauen Platzhalter mit dem Level, ab dem sie frei werden.
  * Gesperrte Slots werden bei Klicks blockiert und fallen, falls doch etwas hineinkommt,
- * per Prüfung wieder auf den Boden.
+ * per Prüfung wieder auf den Boden. Die Anzeige zeigt in der Actionbar Level und Slotzahl.
  */
 class InventorySlotChallenge : Challenge(
     id = "inventory_slots",
@@ -33,15 +42,24 @@ class InventorySlotChallenge : Challenge(
     }
 
     private var task: BukkitTask? = null
+    private lateinit var lockKey: NamespacedKey
 
     override fun onActivate() {
-        // Prüft alle 10 Ticks (0,5 s), ob gesperrte Slots belegt sind.
-        task = Bukkit.getScheduler().runTaskTimer(plugin, Runnable { enforceAll() }, 10L, 10L)
+        lockKey = NamespacedKey(plugin, "locked_slot")
+        // Prüft alle 10 Ticks (0,5 s): gesperrte Slots, Platzhalter und Actionbar.
+        task = Bukkit.getScheduler().runTaskTimer(plugin, Runnable { tick() }, 10L, 10L)
     }
 
     override fun onDeactivate() {
         task?.cancel()
         task = null
+        // Platzhalter wieder entfernen, damit nach der Challenge keine Glasscheiben übrig bleiben.
+        Bukkit.getOnlinePlayers().forEach { player ->
+            val inv = player.inventory
+            for (slot in 0 until MAIN_INVENTORY_SIZE) {
+                if (isPlaceholder(inv.getItem(slot))) inv.setItem(slot, null)
+            }
+        }
     }
 
     @EventHandler
@@ -61,19 +79,69 @@ class InventorySlotChallenge : Challenge(
         }
     }
 
-    private fun enforceAll() {
+    /** Verhindert, dass ein gesperrter Hotbar-Slot ausgewählt wird (Mausrad oder Tasten 1 bis 9). */
+    @EventHandler
+    fun onHeld(event: PlayerItemHeldEvent) {
+        val allowed = allowedSlots(event.player)
+        if (event.newSlot in allowed until HOTBAR_SIZE) event.isCancelled = true
+    }
+
+    /** Platzhalter lassen sich nicht wegwerfen. */
+    @EventHandler
+    fun onDrop(event: PlayerDropItemEvent) {
+        if (isPlaceholder(event.itemDrop.itemStack)) event.isCancelled = true
+    }
+
+    /** Platzhalter lassen sich nicht platzieren oder benutzen. */
+    @EventHandler
+    fun onInteract(event: PlayerInteractEvent) {
+        if (isPlaceholder(event.item)) event.isCancelled = true
+    }
+
+    private fun tick() {
         Bukkit.getOnlinePlayers().forEach { player ->
             if (player.gameMode == GameMode.CREATIVE || player.gameMode == GameMode.SPECTATOR) return@forEach
             val allowed = allowedSlots(player)
             val inv = player.inventory
 
-            for (slot in allowed until MAIN_INVENTORY_SIZE) {
-                val item = inv.getItem(slot) ?: continue
-                if (item.type.isAir) continue
-                inv.setItem(slot, null)
-                player.world.dropItemNaturally(player.location, item)
-                player.sendMessage("§cSlot $slot ist bei Level ${player.level} gesperrt. Das Item wurde fallen gelassen.")
+            for (slot in 0 until MAIN_INVENTORY_SIZE) {
+                val item = inv.getItem(slot)
+                if (slot < allowed) {
+                    // Freier Slot: Platzhalter entfernen
+                    if (isPlaceholder(item)) inv.setItem(slot, null)
+                    continue
+                }
+
+                // Gesperrter Slot
+                if (isPlaceholder(item)) continue
+                if (item != null && !item.type.isAir) {
+                    inv.setItem(slot, null)
+                    player.world.dropItemNaturally(player.location, item)
+                    player.sendMessage(
+                        Component.text("Slot ${slot + 1} ist bei Level ${player.level} gesperrt. Das Item wurde fallen gelassen.", NamedTextColor.RED)
+                    )
+                }
+                inv.setItem(slot, placeholder(slot))
             }
+
+            player.sendActionBar(
+                Component.text("Level ${player.level} · ${allowed} von $MAIN_INVENTORY_SIZE Slots frei", NamedTextColor.GREEN)
+            )
         }
+    }
+
+    /** Grauer Platzhalter für einen gesperrten Slot, zeigt das Level, ab dem er frei wird. */
+    private fun placeholder(slot: Int): ItemStack {
+        val item = ItemStack(Material.BLACK_STAINED_GLASS_PANE)
+        item.editMeta { meta ->
+            meta.displayName(Component.text("Gesperrt, ab Level ${slot + 1}", NamedTextColor.DARK_GRAY))
+            meta.persistentDataContainer.set(lockKey, PersistentDataType.BYTE, 1)
+        }
+        return item
+    }
+
+    private fun isPlaceholder(item: ItemStack?): Boolean {
+        if (item == null || item.type.isAir) return false
+        return item.itemMeta?.persistentDataContainer?.has(lockKey, PersistentDataType.BYTE) == true
     }
 }
