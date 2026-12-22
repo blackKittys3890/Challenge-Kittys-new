@@ -1,4 +1,4 @@
-// Version 1.2
+// Version 1.3
 package io.github.black_Kittys22.challengekittys
 
 import net.kyori.adventure.text.Component
@@ -9,7 +9,9 @@ import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemHeldEvent
@@ -67,6 +69,12 @@ class InventorySlotChallenge : Challenge(
         val player = event.whoClicked as? Player ?: return
         val allowed = allowedSlots(player)
 
+        // Doppelklick sammelt gleiche Items, auch Platzhalter aus gesperrten Slots
+        if (event.action == InventoryAction.COLLECT_TO_CURSOR && player.inventory.contents.any { isPlaceholder(it) }) {
+            event.isCancelled = true
+            return
+        }
+
         // Klick in einen gesperrten Slot des Spielerinventars
         if (event.clickedInventory == player.inventory && event.slot in allowed until MAIN_INVENTORY_SIZE) {
             event.isCancelled = true
@@ -84,6 +92,12 @@ class InventorySlotChallenge : Challenge(
     fun onHeld(event: PlayerItemHeldEvent) {
         val allowed = allowedSlots(event.player)
         if (event.newSlot in allowed until HOTBAR_SIZE) event.isCancelled = true
+    }
+
+    /** Platzhalter kommen beim Tod nicht in die Drops. Sie werden nach dem Respawn neu gesetzt. */
+    @EventHandler
+    fun onDeath(event: PlayerDeathEvent) {
+        event.drops.removeIf { isPlaceholder(it) }
     }
 
     /** Platzhalter lassen sich nicht wegwerfen. */
