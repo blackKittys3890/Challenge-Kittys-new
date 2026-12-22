@@ -22,3 +22,13 @@ monsterbattle:
   # Der Punkt, an dem die Spieler in der Arena stehen
   spawn: "100.5, 64.0, 100.5"
 
+inventory-slots:
+  # Ab welchem Level Rüstung und Offhand freigeschaltet werden.
+  # Hauptinventar: Slot 1 ab Level 1, Slot 36 ab Level 36 (fest).
+  unlock-levels:
+    boots: 10
+    leggings: 15
+    chestplate: 20
+    helmet: 25
+    offhand: 30
+
