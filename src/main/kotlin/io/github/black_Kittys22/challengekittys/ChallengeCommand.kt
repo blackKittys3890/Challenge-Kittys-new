@@ -4,6 +4,7 @@ import io.github.black_Kittys22.challengekittys.ChallengeCategory
 import io.github.black_Kittys22.challengekittys.Main
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
+import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -59,72 +60,46 @@ class ChallengeCommand(private val plugin: Main) : CommandExecutor, TabCompleter
                 plugin.challengeMenu.open(sender)
             }
 
-            "whitelist" -> handleWhitelist(sender, args)
+            "level" -> handleLevel(sender, args)
 
             else -> return false
         }
         return true
     }
 
-    private fun handleWhitelist(sender: CommandSender, args: Array<out String>) {
-        val wl = plugin.structureWhitelist
-
-        when (args.getOrNull(1)?.lowercase()) {
-            "add" -> {
-                val name = args.getOrNull(2)
-                if (name == null) {
-                    sender.sendMessage(Component.text("Nutze: /challenge whitelist add <name>", NamedTextColor.RED))
-                    return
-                }
-                val added = wl.add(name)
-                val text = if (added) "Hinzugefügt: $name" else "$name steht schon auf der Whitelist."
-                sender.sendMessage(Component.text(text, if (added) NamedTextColor.GREEN else NamedTextColor.YELLOW))
-            }
-
-            "remove" -> {
-                val name = args.getOrNull(2)
-                if (name == null) {
-                    sender.sendMessage(Component.text("Nutze: /challenge whitelist remove <name>", NamedTextColor.RED))
-                    return
-                }
-                val removed = wl.remove(name)
-                val text = if (removed) "Entfernt: $name" else "$name ist nicht auf der Whitelist."
-                sender.sendMessage(Component.text(text, if (removed) NamedTextColor.GREEN else NamedTextColor.YELLOW))
-            }
-
-            "list" -> {
-                val list = wl.all()
-                if (list.isEmpty()) {
-                    sender.sendMessage(Component.text("Die Whitelist ist leer.", NamedTextColor.GRAY))
-                } else {
-                    sender.sendMessage(Component.text("Whitelist:", NamedTextColor.GOLD))
-                    list.forEach { sender.sendMessage(Component.text("  - $it", NamedTextColor.WHITE)) }
-                }
-            }
-
-            else -> sender.sendMessage(
-                Component.text("Nutze: /challenge whitelist <add|remove|list> [name]", NamedTextColor.RED)
-            )
+    /** /challenge level <zahl> [spieler]: setzt das Level (= nutzbare Inventarslots). */
+    private fun handleLevel(sender: CommandSender, args: Array<out String>) {
+        val value = args.getOrNull(1)?.toIntOrNull()
+        if (value == null || value < 0) {
+            sender.sendMessage(Component.text("Nutze: /challenge level <zahl> [spieler]", NamedTextColor.RED))
+            return
         }
+
+        val targets = if (args.size >= 3) {
+            listOfNotNull(Bukkit.getPlayerExact(args[2]))
+        } else {
+            Bukkit.getOnlinePlayers().toList()
+        }
+        if (targets.isEmpty()) {
+            sender.sendMessage(Component.text("Keine passenden Spieler online.", NamedTextColor.RED))
+            return
+        }
+
+        targets.forEach { it.level = value }
+        sender.sendMessage(
+            Component.text("Level von ${targets.size} Spieler(n) auf $value gesetzt.", NamedTextColor.GREEN)
+        )
     }
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> {
         return when (args.size) {
-            1 -> listOf("list", "toggle", "gui", "whitelist").filter { it.startsWith(args[0], true) }
+            1 -> listOf("list", "toggle", "gui", "level").filter { it.startsWith(args[0], true) }
 
             2 -> when (args[0].lowercase()) {
                 "toggle" -> plugin.challengeManager.all().map { it.id }.filter { it.startsWith(args[1], true) }
-                "whitelist" -> listOf("add", "remove", "list").filter { it.startsWith(args[1], true) }
+                "level" -> listOf("1", "5", "10", "20", "36").filter { it.startsWith(args[1]) }
                 else -> emptyList()
             }
-
-            3 -> if (args[0].equals("whitelist", true)) {
-                when (args[1].lowercase()) {
-                    "add" -> plugin.structureWhitelist.addSuggestions(args[2])
-                    "remove" -> plugin.structureWhitelist.all().filter { it.startsWith(args[2], true) }
-                    else -> emptyList()
-                }
-            } else emptyList()
 
             else -> emptyList()
         }

@@ -39,15 +39,6 @@ class WorldResetManager(private val plugin: Main) {
             return
         }
 
-        val installer = DatapackInstaller(plugin)
-        try {
-            installer.stage()
-        } catch (e: Exception) {
-            running = false
-            plugin.logger.severe("Welt-Reset abgebrochen: ${e.message}")
-            return
-        }
-
         writeLevelSeed(seed)
 
         val kickMessage = Component.text("Die Challenge startet neu. Die Welt wird neu erstellt...", NamedTextColor.YELLOW)
@@ -63,12 +54,6 @@ class WorldResetManager(private val plugin: Main) {
                 return@Runnable
             }
 
-            if (!copyDatapack(installer.stageDir)) {
-                running = false
-                plugin.logger.severe("Welt-Reset abgebrochen: Datapack konnte nicht kopiert werden.")
-                return@Runnable
-            }
-
             plugin.logger.warning("Welt-Reset abgeschlossen. Server wird gestoppt, bitte neu starten.")
             Bukkit.shutdown()
         }, 40L)
@@ -80,22 +65,6 @@ class WorldResetManager(private val plugin: Main) {
         val ok = folder.deleteRecursively()
         if (!ok) plugin.logger.severe("Konnte ${folder.absolutePath} nicht löschen. Datei gesperrt?")
         return ok
-    }
-
-    /** Kopiert das Datapack aus dem Zwischenordner in die neue Welt. */
-    private fun copyDatapack(stageDir: File): Boolean {
-        if (!stageDir.exists()) {
-            plugin.logger.severe("Datapack-Zwischenordner fehlt: ${stageDir.absolutePath}")
-            return false
-        }
-        val target = File(serverRoot, "world/datapacks/$PACK_NAME")
-        return try {
-            stageDir.copyRecursively(target, overwrite = true)
-            true
-        } catch (e: Exception) {
-            plugin.logger.severe("Kopieren des Datapacks fehlgeschlagen: ${e.message}")
-            false
-        }
     }
 
     /** Setzt level-seed in server.properties auf den Seed der aktuellen Welt. */
