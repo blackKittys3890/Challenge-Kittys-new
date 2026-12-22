@@ -1,4 +1,4 @@
-// Version 1.1
+// Version 1.2
 package io.github.black_Kittys22.challengekittys
 
 import net.kyori.adventure.text.Component
@@ -22,7 +22,7 @@ import org.bukkit.scheduler.BukkitTask
  * Level 1 = nur Slot 0, Level 5 = Slots 0 bis 4, ab Level 36 ist das ganze Hauptinventar frei.
  * Gesperrte Slots zeigen einen grauen Platzhalter mit dem Level, ab dem sie frei werden.
  * Gesperrte Slots werden bei Klicks blockiert und fallen, falls doch etwas hineinkommt,
- * per Prüfung wieder auf den Boden. Die Anzeige zeigt in der Actionbar Level und Slotzahl.
+ * per Prüfung wieder auf den Boden.
  */
 class InventorySlotChallenge : Challenge(
     id = "inventory_slots",
@@ -123,10 +123,6 @@ class InventorySlotChallenge : Challenge(
                 }
                 inv.setItem(slot, placeholder(slot))
             }
-
-            player.sendActionBar(
-                Component.text("Level ${player.level} · ${allowed} von $MAIN_INVENTORY_SIZE Slots frei", NamedTextColor.GREEN)
-            )
         }
     }
 
