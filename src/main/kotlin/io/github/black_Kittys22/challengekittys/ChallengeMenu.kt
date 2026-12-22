@@ -15,7 +15,6 @@ import org.bukkit.inventory.ItemStack
 
 class ChallengeMenu(private val plugin: Main) : Listener {
 
-    /** Merkt sich, welche Ansicht offen ist (null = Hauptmenü). */
     private class MenuHolder(val category: ChallengeCategory?) : InventoryHolder {
         lateinit var inv: Inventory
         override fun getInventory(): Inventory = inv
