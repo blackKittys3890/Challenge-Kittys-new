@@ -15,7 +15,6 @@ class Main : JavaPlugin(), Listener {
 
     val timerColorGUI = TimerColorGUI(this)
 
-    lateinit var structureWhitelist: StructureWhitelist
     lateinit var worldReset: WorldResetManager
     lateinit var challengeManager: ChallengeManager
     lateinit var challengeMenu: ChallengeMenu
@@ -51,11 +50,10 @@ class Main : JavaPlugin(), Listener {
     }
 
     private fun registerChallenges() {
-        structureWhitelist = StructureWhitelist(this)
         worldReset = WorldResetManager(this)
 
         challengeManager = ChallengeManager(this).apply {
-            register(ChunkShiftChallenge())
+            register(InventorySlotChallenge())
         }
         challengeManager.loadState()
 
