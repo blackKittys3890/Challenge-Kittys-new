@@ -1,4 +1,4 @@
-// Version 1.3
+// Version 1.4
 package io.github.black_Kittys22.challengekittys
 
 import net.kyori.adventure.text.Component
@@ -39,8 +39,8 @@ class InventorySlotChallenge : Challenge(
         const val MAIN_INVENTORY_SIZE = 36
         const val HOTBAR_SIZE = 9
 
-        /** Anzahl nutzbarer Slots für einen Spieler, mindestens 1, höchstens 36. */
-        fun allowedSlots(player: Player): Int = player.level.coerceIn(1, MAIN_INVENTORY_SIZE)
+        /** Anzahl nutzbarer Slots für einen Spieler: Level 0 = keine, höchstens 36. */
+        fun allowedSlots(player: Player): Int = player.level.coerceIn(0, MAIN_INVENTORY_SIZE)
     }
 
     private var task: BukkitTask? = null
