@@ -1,0 +1,22 @@
+name: Challenge_Kittys
+version: 1.0
+main: io.github.black_Kittys22.challengekittys.Main
+api-version: '26.3'
+
+commands:
+  timer:
+    description: Steuert den Timer
+    usage: /timer <resume|pause|reset|set|autostart|color>
+    permission: timer.use
+  challenge:
+    description: Challenge-Verwaltung
+    usage: /challenge <list|toggle|gui|whitelist>
+    permission: challenge.use
+
+permissions:
+  timer.use:
+    description: Erlaubt die Nutzung des Timers
+    default: op
+  challenge.use:
+    description: Erlaubt die Nutzung des Challenge-Managers
+    default: op
